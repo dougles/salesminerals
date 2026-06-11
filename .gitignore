@@ -19,7 +19,8 @@ target/
 *.iml
 *.ipr
 postgres_data
-.claude
+.claude/
+CLAUDE.md
 ### NetBeans ###
 /nbproject/private/
 /nbbuild/
