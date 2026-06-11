@@ -57,7 +57,7 @@ public class MineralService {
     }
 
     public void deleteMineral(Long batchId) {
-         mineralRepository.deleteById(batchId);
+        mineralRepository.deleteById(batchId);
     }
 
 }
