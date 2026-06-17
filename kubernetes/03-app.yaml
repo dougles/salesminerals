@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: miapp
+  namespace: miapp
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: miapp }
+  template:
+    metadata:
+      labels: { app: miapp }
+    spec:
+      containers:
+        - name: miapp
+          image: miapp:1.0
+          imagePullPolicy: IfNotPresent   # importante con imágenes cargadas localmente
+          ports: [{ containerPort: 8070 }]
+          env:
+            - name: SPRING_DATASOURCE_URL
+              valueFrom: { configMapKeyRef: { name: app-config, key: SPRING_DATASOURCE_URL } }
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom: { secretKeyRef: { name: db-secret, key: POSTGRES_USER } }
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom: { secretKeyRef: { name: db-secret, key: POSTGRES_PASSWORD } }
+            - name: JWT_SECRET_KEY
+              valueFrom: { secretKeyRef: { name: db-secret, key: JWT_SECRET_KEY } }
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: 8070 }
+            initialDelaySeconds: 15
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8070 }
+            initialDelaySeconds: 30
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: miapp
+  namespace: miapp
+spec:
+  selector: { app: miapp }
+  ports: [{ port: 80, targetPort: 8070 }]

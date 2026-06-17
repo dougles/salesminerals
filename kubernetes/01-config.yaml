@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: miapp
+data:
+  POSTGRES_DB: mydb
+  SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/mydb
+---
+# Secret is NOT committed to git — apply manually with:
+#
+#   kubectl create secret generic db-secret \
+#     --namespace=miapp \
+#     --from-literal=POSTGRES_USER=<user> \
+#     --from-literal=POSTGRES_PASSWORD=<password> \
+#     --from-literal=JWT_SECRET_KEY=<secret>

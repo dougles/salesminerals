@@ -5,8 +5,8 @@ REST API for managing mineral stockpile sales for **Sominkor**. Built with Sprin
 ## Requirements
 
 - Java 21+
-- Maven 3.8+ (or use the included `./mvnw` wrapper)
-- PostgreSQL 14+
+- Maven 3.8+
+- PostgreSQL 14+ (only for local development — tests use H2 in-memory)
 
 ## Database Setup
 
@@ -16,6 +16,12 @@ Create the database and user in PostgreSQL:
 CREATE USER sominkor WITH PASSWORD 'password';
 CREATE DATABASE sominkordb OWNER sominkor;
 GRANT ALL PRIVILEGES ON DATABASE sominkordb TO sominkor;
+```
+
+Or use Docker Compose:
+
+```bash
+docker-compose up -d
 ```
 
 DDL auto-update is **disabled** — apply your schema migrations manually before starting the application.
@@ -44,16 +50,69 @@ export JWT_SECRET_KEY=<your-64-char-hex-secret>
 
 ```bash
 # Build
-./mvnw clean package -DskipTests
+mvn clean package -DskipTests
 
 # Run
-./mvnw spring-boot:run
+mvn spring-boot:run
 
 # Or run the jar directly
 java -jar target/salesminerals-0.0.1-SNAPSHOT.jar
 ```
 
 The API will be available at `http://localhost:8070`.
+
+## Running Tests
+
+Tests use **H2 in-memory database** — no PostgreSQL required.
+
+```bash
+mvn test
+
+# Single test class
+mvn test -Dtest=SalesmineralsApplicationTests
+```
+
+## Docker
+
+Build and run the application with Docker:
+
+```bash
+docker build -t salesminerals:1.0 .
+docker run -p 8070:8070 -e JWT_SECRET_KEY=<your-secret> salesminerals:1.0
+```
+
+## Kubernetes
+
+Manifests are located in `kubernetes/`. Apply them in order:
+
+```bash
+kubectl apply -f kubernetes/00-namespace.yaml
+kubectl apply -f kubernetes/01-config.yaml
+kubectl apply -f kubernetes/02-postgres.yaml
+kubectl apply -f kubernetes/03-app.yaml
+```
+
+> Before applying, replace the secret values in `01-config.yaml` or create the secret manually:
+> ```bash
+> kubectl create secret generic db-secret \
+>   --namespace=miapp \
+>   --from-literal=POSTGRES_USER=appuser \
+>   --from-literal=POSTGRES_PASSWORD=supersecret \
+>   --from-literal=JWT_SECRET_KEY=<your-secret>
+> ```
+
+The app runs with **2 replicas** behind a ClusterIP Service. Add a LoadBalancer or Ingress to expose it externally.
+
+## Health & Monitoring
+
+Spring Boot Actuator endpoints (no authentication required):
+
+| Endpoint | Description |
+|---|---|
+| `GET /actuator/health` | Overall application health |
+| `GET /actuator/health/liveness` | Kubernetes liveness probe |
+| `GET /actuator/health/readiness` | Kubernetes readiness probe |
+| `GET /actuator/info` | Application name and version |
 
 ## Authentication
 
@@ -134,19 +193,8 @@ Returns an `.xlsx` file with all mineral load records.
 
 ## User Roles
 
-Users are assigned one or more roles from:
-
 | Role | Description |
 |---|---|
 | `USER` | Default role for all new users |
 | `ADMIN` | Administrator |
 | `MODERATOR` | Content moderator |
-
-## Running Tests
-
-```bash
-./mvnw test
-
-# Single test class
-./mvnw test -Dtest=SalesmineralsApplicationTests
-```
